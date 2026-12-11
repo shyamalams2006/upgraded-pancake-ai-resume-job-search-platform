@@ -37,3 +37,13 @@ export async function fetchSkillGap(resumeId) {
   const result = await response.json();
   return result.data;
 }
+export async function fetchResumes() {
+  const response = await fetch(`${API_BASE_URL}/resumes`);
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch resumes: ${response.status}`);
+  }
+
+  const result = await response.json();
+  return result.data;
+}

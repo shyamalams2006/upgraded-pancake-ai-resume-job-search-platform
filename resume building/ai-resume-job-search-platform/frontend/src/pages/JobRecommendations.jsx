@@ -1,13 +1,65 @@
+
+import { useState, useEffect, useCallback } from "react";
+import { fetchJobs, fetchSkills } from "../api";
+
 function JobRecommendations() {
+  const [jobs, setJobs] = useState([]);
+  const [skills, setSkills] = useState([]);
+  const [keyword, setKeyword] = useState("");
+  const [location, setLocation] = useState("");
+  const [skill, setSkill] = useState("");
+  const [savedJobs, setSavedJobs] = useState(new Set());
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadJobs = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const params = { limit: 100 };
+
+      if (keyword.trim()) params.keyword = keyword.trim();
+      if (location) params.location = location;
+      if (skill) params.skill = skill;
+
+      const data = await fetchJobs(params);
+      setJobs(data);
+    } catch (err) {
+      setError(err.message || "Unable to load jobs.");
+    } finally {
+      setLoading(false);
+    }
+  }, [keyword, location, skill]);
+
+  useEffect(() => {
+    loadJobs();
+
+    fetchSkills()
+      .then(setSkills)
+      .catch(() => setSkills([]));
+  }, [loadJobs]);
+
+  const toggleSave = (jobId) => {
+    setSavedJobs((previous) => {
+      const updated = new Set(previous);
+
+      if (updated.has(jobId)) {
+        updated.delete(jobId);
+      } else {
+        updated.add(jobId);
+      }
+
+      return updated;
+    });
+  };
+
   return (
     <div className="job-recommendations-page">
 
-      {/* Page Header */}
       <div className="page-header">
         <h1>💼 Job Recommendations</h1>
-        <p>
-          Find jobs that match your skills and resume.
-        </p>
+        <p>Find jobs that match your skills and resume.</p>
       </div>
 
       {/* Search and Filters */}
@@ -15,26 +67,37 @@ function JobRecommendations() {
 
         <input
           type="text"
-          placeholder="🔍 Search job title or skill"
+          placeholder="🔍 Search job title or company"
+          value={keyword}
+          onChange={(e) => setKeyword(e.target.value)}
         />
 
-        <select>
-          <option>All Locations</option>
-          <option>Bengaluru</option>
-          <option>Hyderabad</option>
-          <option>Chennai</option>
-          <option>Mumbai</option>
-          <option>Remote</option>
+        <select
+          value={location}
+          onChange={(e) => setLocation(e.target.value)}
+        >
+          <option value="">All Locations</option>
+          <option value="Bangalore">Bangalore</option>
+          <option value="Bengaluru">Bengaluru</option>
+          <option value="Mysore">Mysore</option>
+          <option value="Hyderabad">Hyderabad</option>
+          <option value="Chennai">Chennai</option>
+          <option value="Mumbai">Mumbai</option>
         </select>
 
-        <select>
-          <option>All Job Types</option>
-          <option>Full Time</option>
-          <option>Internship</option>
-          <option>Part Time</option>
+        <select
+          value={skill}
+          onChange={(e) => setSkill(e.target.value)}
+        >
+          <option value="">All Skills</option>
+          {skills.map((item) => (
+            <option key={item.skill_id} value={item.skill}>
+              {item.skill}
+            </option>
+          ))}
         </select>
 
-        <button>
+        <button onClick={loadJobs}>
           Search Jobs
         </button>
 
@@ -45,26 +108,26 @@ function JobRecommendations() {
 
         <div className="stat-card">
           <h3>Jobs Found</h3>
-          <h2>24</h2>
-          <p>Matching your profile</p>
+          <h2>{jobs.length}</h2>
+          <p>Database results</p>
         </div>
 
         <div className="stat-card">
           <h3>High Matches</h3>
-          <h2>8</h2>
-          <p>Above 80% match</p>
+          <h2>—</h2>
+          <p>Match score unavailable</p>
         </div>
 
         <div className="stat-card">
           <h3>Saved Jobs</h3>
-          <h2>5</h2>
-          <p>Your saved jobs</p>
+          <h2>{savedJobs.size}</h2>
+          <p>Saved in this session</p>
         </div>
 
         <div className="stat-card">
           <h3>Top Match</h3>
-          <h2>92%</h2>
-          <p>Best job match</p>
+          <h2>—</h2>
+          <p>Match score unavailable</p>
         </div>
 
       </div>
@@ -72,150 +135,84 @@ function JobRecommendations() {
       {/* Job Listings */}
       <div className="jobs-list">
 
-        {/* Job 1 */}
-        <div className="job-card">
+        {loading && <p>Loading jobs...</p>}
 
-          <div className="job-card-header">
-            <div>
-              <h2>Data Analyst</h2>
-              <p>ABC Technologies</p>
+        {error && <p>{error}</p>}
+
+        {!loading && !error && jobs.length === 0 && (
+          <p>No jobs found. Try different search filters.</p>
+        )}
+
+        {!loading && !error && jobs.map((job) => {
+          const requiredSkills = job.required_skills
+            ? job.required_skills.split(",").map((item) => item.trim())
+            : [];
+
+          return (
+            <div className="job-card" key={job.job_id}>
+
+              <div className="job-card-header">
+                <div>
+                  <h2>{job.job_title}</h2>
+                  <p>{job.company}</p>
+                </div>
+
+                <span className="match-badge">
+                  Match score unavailable
+                </span>
+              </div>
+
+              <div className="job-details">
+                <span>📍 {job.location || "Location not specified"}</span>
+                <span>💼 {job.experience || "Experience not specified"}</span>
+                <span>
+                  Salary: {job.salary_lpa ? `${job.salary_lpa} LPA` : "Not specified"}
+                </span>
+              </div>
+
+              <p className="job-description">
+                Required skills and experience for this position.
+              </p>
+
+              <div className="required-skills">
+                {requiredSkills.map((item, index) => (
+                  <span key={`${job.job_id}-${index}`}>
+                    {item}
+                  </span>
+                ))}
+              </div>
+
+              <div className="job-actions">
+                <button
+                  className="save-button"
+                  onClick={() => toggleSave(job.job_id)}
+                >
+                  {savedJobs.has(job.job_id) ? "★ Saved" : "☆ Save Job"}
+                </button>
+
+                <button
+                  className="apply-button"
+                  disabled
+                  title="Application link is not available in the database"
+                >
+                  Apply link unavailable
+                </button>
+              </div>
+
             </div>
-
-            <span className="match-badge">
-              92% Match
-            </span>
-          </div>
-
-          <div className="job-details">
-            <span>📍 Bengaluru</span>
-            <span>💼 Full Time</span>
-            <span>🌐 LinkedIn</span>
-          </div>
-
-          <p className="job-description">
-            Analyze business data, create reports and dashboards,
-            and provide insights to support business decisions.
-          </p>
-
-          <div className="required-skills">
-            <span>Python</span>
-            <span>SQL</span>
-            <span>Excel</span>
-            <span>Power BI</span>
-          </div>
-
-          <div className="job-actions">
-            <button className="save-button">
-              ⭐ Save Job
-            </button>
-
-            <button className="apply-button">
-              Apply →
-            </button>
-          </div>
-
-        </div>
-
-        {/* Job 2 */}
-        <div className="job-card">
-
-          <div className="job-card-header">
-            <div>
-              <h2>Junior Data Analyst</h2>
-              <p>XYZ Technologies</p>
-            </div>
-
-            <span className="match-badge">
-              86% Match
-            </span>
-          </div>
-
-          <div className="job-details">
-            <span>📍 Bengaluru</span>
-            <span>💼 Full Time</span>
-            <span>🌐 Indeed</span>
-          </div>
-
-          <p className="job-description">
-            Work with datasets, prepare reports, identify trends,
-            and support the analytics team.
-          </p>
-
-          <div className="required-skills">
-            <span>SQL</span>
-            <span>Excel</span>
-            <span>Power BI</span>
-            <span>Python</span>
-          </div>
-
-          <div className="job-actions">
-            <button className="save-button">
-              ⭐ Save Job
-            </button>
-
-            <button className="apply-button">
-              Apply →
-            </button>
-          </div>
-
-        </div>
-
-        {/* Job 3 */}
-        <div className="job-card">
-
-          <div className="job-card-header">
-            <div>
-              <h2>Business Data Analyst</h2>
-              <p>DataHive Solutions</p>
-            </div>
-
-            <span className="match-badge">
-              81% Match
-            </span>
-          </div>
-
-          <div className="job-details">
-            <span>📍 Bengaluru</span>
-            <span>💼 Internship</span>
-            <span>🌐 LinkedIn</span>
-          </div>
-
-          <p className="job-description">
-            Assist in analyzing business data and building
-            interactive dashboards for decision-making.
-          </p>
-
-          <div className="required-skills">
-            <span>Excel</span>
-            <span>Power BI</span>
-            <span>SQL</span>
-            <span>Statistics</span>
-          </div>
-
-          <div className="job-actions">
-            <button className="save-button">
-              ⭐ Save Job
-            </button>
-
-            <button className="apply-button">
-              Apply →
-            </button>
-          </div>
-
-        </div>
+          );
+        })}
 
       </div>
 
-      {/* AI Recommendation */}
+      {/* Recommendation Information */}
       <div className="ai-suggestion">
-
-        <h2>💡 AI Job Recommendation</h2>
-
+        <h2>💡 Job Search Information</h2>
         <p>
-          Your strongest matches are Data Analyst and Junior Data Analyst
-          roles. Improve Tableau and Statistics to unlock more job opportunities.
+          Job listings are retrieved directly from your database.
+          Job match scores and application links are not currently
+          available in the backend.
         </p>
-
       </div>
 
     </div>

@@ -1,4 +1,28 @@
+import { useState, useEffect } from "react";
+import { fetchJobs, fetchSkillGap } from "../api";
 function Dashboard() {
+  const [jobs, setJobs] = useState([]);
+const [analysis, setAnalysis] = useState([]);
+
+useEffect(() => {
+  fetchJobs({ limit: 100 })
+    .then(setJobs)
+    .catch((error) => console.error("Jobs loading error:", error));
+
+  fetchSkillGap("R004")
+    .then(setAnalysis)
+    .catch((error) => console.error("Skill gap loading error:", error));
+}, []);
+
+const currentAnalysis = analysis[0];
+
+const matchedSkills = currentAnalysis?.matched_skills
+  ? currentAnalysis.matched_skills.split(",").map((skill) => skill.trim())
+  : [];
+
+const missingSkills = currentAnalysis?.missing_skills
+  ? currentAnalysis.missing_skills.split(",").map((skill) => skill.trim())
+  : [];
   return (
     <div className="dashboard">
 
@@ -17,20 +41,20 @@ function Dashboard() {
 
         <div className="stat-card">
           <h3>Jobs Found</h3>
-          <h2>24</h2>
-          <p>Matching jobs</p>
+          <h2>{jobs.length}</h2>
+<p>Jobs from database</p>
         </div>
 
         <div className="stat-card">
           <h3>Job Match</h3>
-          <h2>87%</h2>
-          <p>Average match</p>
+          <h2>{currentAnalysis ? `${currentAnalysis.match_percentage}%` : "—"}</h2>
+<p>Resume match</p>
         </div>
 
         <div className="stat-card">
           <h3>Skills Matched</h3>
-          <h2>8/10</h2>
-          <p>Skills detected</p>
+          <h2>{currentAnalysis ? matchedSkills.length : "—"}</h2>
+<p>Matched skills</p>
         </div>
 
       </div>
@@ -46,12 +70,12 @@ function Dashboard() {
 
           <div>
             <h3>Strong Skills</h3>
-            <p>Python • SQL • Excel • Power BI</p>
+           <p>{matchedSkills.join(" • ") || "No data available"}</p>
           </div>
 
           <div>
             <h3>Missing Skills</h3>
-            <p>Tableau • Statistics</p>
+            <p>{missingSkills.join(" • ") || "No data available"}</p>
           </div>
         </div>
 
@@ -97,29 +121,21 @@ function Dashboard() {
       <div className="dashboard-card">
         <h2>💼 Recommended Jobs</h2>
 
-        <div className="job-item">
-          <div>
-            <h3>Data Analyst</h3>
-            <p>ABC Technologies • Bengaluru</p>
-            <small>LinkedIn</small>
+               {jobs.slice(0, 2).map((job) => (
+          <div className="job-item" key={job.job_id}>
+            <div>
+              <h3>{job.job_title}</h3>
+              <p>{job.company} • {job.location}</p>
+              <small>{job.experience}</small>
+            </div>
+
+            <strong>
+              {job.salary_lpa ? `${job.salary_lpa} LPA` : "Salary unavailable"}
+            </strong>
+
+            <button disabled>Apply unavailable</button>
           </div>
-
-          <strong>92% Match</strong>
-
-          <button>Apply →</button>
-        </div>
-
-        <div className="job-item">
-          <div>
-            <h3>Junior Data Analyst</h3>
-            <p>XYZ Technologies • Bengaluru</p>
-            <small>Indeed</small>
-          </div>
-
-          <strong>86% Match</strong>
-
-          <button>Apply →</button>
-        </div>
+        ))}
       </div>
 
       <div className="ai-suggestion">
