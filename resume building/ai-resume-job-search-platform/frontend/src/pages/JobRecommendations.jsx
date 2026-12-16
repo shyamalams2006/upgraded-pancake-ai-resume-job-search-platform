@@ -113,21 +113,9 @@ function JobRecommendations() {
         </div>
 
         <div className="stat-card">
-          <h3>High Matches</h3>
-          <h2>—</h2>
-          <p>Match score unavailable</p>
-        </div>
-
-        <div className="stat-card">
           <h3>Saved Jobs</h3>
           <h2>{savedJobs.size}</h2>
           <p>Saved in this session</p>
-        </div>
-
-        <div className="stat-card">
-          <h3>Top Match</h3>
-          <h2>—</h2>
-          <p>Match score unavailable</p>
         </div>
 
       </div>
@@ -156,10 +144,6 @@ function JobRecommendations() {
                   <h2>{job.job_title}</h2>
                   <p>{job.company}</p>
                 </div>
-
-                <span className="match-badge">
-                  Match score unavailable
-                </span>
               </div>
 
               <div className="job-details">
@@ -190,13 +174,14 @@ function JobRecommendations() {
                   {savedJobs.has(job.job_id) ? "★ Saved" : "☆ Save Job"}
                 </button>
 
-                <button
-                  className="apply-button"
-                  disabled
-                  title="Application link is not available in the database"
-                >
-                  Apply link unavailable
-                </button>
+               <a
+  className="apply-button"
+  href={`https://www.linkedin.com/jobs/search/?keywords=${encodeURIComponent(job.job_title)}&location=${encodeURIComponent(job.location || '')}`}
+  target="_blank"
+  rel="noopener noreferrer"
+>
+  Apply on LinkedIn
+</a>
               </div>
 
             </div>
